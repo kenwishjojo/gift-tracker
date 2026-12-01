@@ -147,16 +147,61 @@ public class ProfileRepository : BaseRepository
         }
     }
 
+    // Deletes a profile. The foreign keys cascade to their connections, invites, the occasions they
+    // made or receive (with those gifts), the gifts they buy, and their group_member rows.
+    // Problem the cascade can't solve: gift.splitcount is a stored number, so when a friend who was
+    // splitting someone else's gift is deleted, their group_member row goes but splitcount stays –
+    // and everyone else's share (price / splitcount) would show too little.
+    // Fix: a transaction (as in GiftGroupRepository.InsertGiftGroup) that first lowers splitcount by 1
+    // on exactly those gifts, then deletes the profile. "All or nothing": if the delete fails, the
+    // lowered splitcounts are undone too.
     public bool DeleteProfile(int id)
     {
         NpgsqlConnection? dbConn = null;
         try
         {
             dbConn = new NpgsqlConnection(ConnectionString);
+            dbConn.Open();
+            using var transaction = dbConn.BeginTransaction();
+
+            // Step 1: only gifts this person SPLITS with a friend – they are a member of the gift's group
+            // but not its buyer (the buyer is the owner; the buyer's own gifts are deleted by the cascade).
+            // Someone who only shares an occasion (an invite) has no group_member row, so no gift is touched.
+            // splitcount > 1 keeps chk_gift_splitcount (splitcount >= 1) true.
+            // Past occasions are skipped: they are locked history (same rule as Occasion.IsPast() – the date
+            // is before today), so a past gift keeps the share people actually paid, even after a friend
+            // who split it deletes their account.
+            var splitCmd = dbConn.CreateCommand();
+            splitCmd.Transaction = transaction;
+            splitCmd.CommandText = @"
+                update gift set splitcount = splitcount - 1
+                where buyerid <> @id
+                and splitcount > 1
+                and occasionid in (select id from occasion where eventdate >= current_date)
+                and id in (
+                    select gg.giftid
+                    from gift_group gg
+                    join group_member m on m.groupid = gg.id
+                    where m.profileid = @id)";
+            splitCmd.Parameters.AddWithValue("@id", NpgsqlDbType.Integer, id);
+            splitCmd.ExecuteNonQuery();
+
+            // Step 2: delete the profile; the foreign keys cascade to everything that belongs to it
             var cmd = dbConn.CreateCommand();
+            cmd.Transaction = transaction;
             cmd.CommandText = "delete from profile where id = @id";
             cmd.Parameters.AddWithValue("@id", NpgsqlDbType.Integer, id);
-            return DeleteData(dbConn, cmd);
+            bool deleted = cmd.ExecuteNonQuery() == 1;
+
+            // No row deleted (e.g. the profile was deleted a moment ago): undo step 1 as well, so nothing changes
+            if (!deleted)
+            {
+                transaction.Rollback();
+                return false;
+            }
+
+            transaction.Commit(); // only now are both steps saved
+            return true;
         }
         finally
         {

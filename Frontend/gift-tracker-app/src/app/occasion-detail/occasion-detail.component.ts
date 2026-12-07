@@ -107,7 +107,7 @@ export class OccasionDetailComponent implements OnInit {
     return shareOf(gift);
   }
 
-  // The logged-in user's share of all gifts on this occasion (the total was taken away on purpose)
+  // The logged-in user's share of all gifts on this occasion (we show only this, not the total for everyone)
   myShare(): number {
     return totalShareFor(this.gifts, this.meId, this.mySplitGiftIds());
   }

@@ -38,7 +38,7 @@
     </div>
   }
 
-  <!-- Only the user's own share (the total for all gifts was taken away) -->
+  <!-- Only the user's own share of the gifts, not the total for all gifts -->
   @if (myShare() > 0) {
     <div class="os-info totals">
       <span>Your share: <strong>{{ myShare() | number: '1.0-2' }} kr.</strong></span>

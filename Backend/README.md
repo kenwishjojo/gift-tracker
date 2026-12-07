@@ -7,14 +7,14 @@ Built the same way as `CourseAdminSystem` in Lecture 4 and Exercise 6.
 Backend/
 ├── GiftTracker.sln
 ├── GiftTracker.API/              ← Web API: controllers, Program.cs, appsettings.json
-│   └── Controllers/              ← one controller per table (6)
+│   └── Controllers/              ← one controller per table (7)
 └── GiftTracker.Model/            ← Class library
-    ├── Entities/                 ← one C# class per table (6)
+    ├── Entities/                 ← one C# class per table (7) + LoginRequest
     └── Repositories/             ← SQL for each table + BaseRepository
 ```
 
 The 7 tables are the "without preferences" design with invites (`../docs/er-design-with-invites.png`):
-`profile`, `connection`, `occasion`, `gift`, `gift_group`, `group_member`.
+`profile`, `connection`, `occasion`, `gift`, `gift_group`, `group_member`, `occasion_invite`.
 
 ## Run it
 
@@ -38,7 +38,7 @@ The project targets .NET 8 but also runs on .NET 9 or 10 if that's what you have
 
 ## Endpoints
 
-Every table has the same five endpoints, e.g. for gifts:
+Every table has the same five endpoints, e.g. for gifts (invites differ a little, see below):
 
 | Method | URL | Does |
 |---|---|---|
@@ -48,7 +48,7 @@ Every table has the same five endpoints, e.g. for gifts:
 | PUT | `/api/Gift` | update (id in the body) |
 | DELETE | `/api/Gift/{id}` | delete (204 No Content) |
 
-Tables: `Profile`, `Connection`, `Occasion`, `Gift`, `GiftGroup`, `GroupMember`.
+Tables: `Profile`, `Connection`, `Occasion`, `Gift`, `GiftGroup`, `GroupMember`, `OccasionInvite`.
 
 **Log-in:** `POST /api/Profile/login` with `{ "email": "...", "password": "..." }` returns the profile
 (without the hash) if the password matches, or **401 Unauthorized** "Wrong email or password" – the same
@@ -110,13 +110,21 @@ These rules can't be written as simple database checks, so the controllers check
   has no login tokens, so `GET /api/Occasion` still returns every occasion (e.g. in Swagger).
 - **Splitting a gift**: `splitCount` is how many people share the price (1 = not split; leave it out and it is 1).
   When the gift is split with friends, it equals the number of members in the gift's `gift_group`.
+  It is stored (not counted) so past gifts keep the share people actually paid, even if someone later
+  deletes their account.
   The database checks it is at least 1. Each person's share is `price / splitCount`, calculated by the frontend
   and not stored (3NF).
 - **Database rules → 400 Bad Request**: if the database rejects something (duplicate email in any upper/lower case,
   a friend request to yourself or a second request between the same two people, a status/type/role that isn't in
   the list, a negative price, a second group for the same gift, a wrong foreign key...), the API answers 400 with
   the rule's name instead of crashing. See the middleware in `Program.cs`.
-- **Deleting cascades** (set in the database): deleting a profile also deletes their connections, invites,
-  occasions, gifts and group memberships; deleting an occasion also deletes its invites; deleting an occasion deletes its gifts; deleting a gift deletes its gift group;
-  deleting a gift group deletes its members.
+- **Deleting cascades** (set in the database):
+  - deleting a profile also deletes their connections, their invites, the occasions they created or that
+    are for them (for everyone, with all their gifts), the gifts they buy and their group memberships;
+  - deleting an occasion deletes its gifts and invites; deleting a gift deletes its gift group; deleting a
+    gift group deletes its members.
+- **Deleting a profile that splits gifts**: `DeleteProfile` in `ProfileRepository` first lowers `splitCount`
+  by 1 on the **upcoming** gifts the person splits but doesn't buy, then deletes the profile – both in one
+  transaction. Otherwise the friends left in the split would see too small a share. Gifts on past occasions
+  are not changed (they keep the share people paid). Being only invited to an occasion changes no gift.
 - **CORS** is open so the Angular app on port 4200 can call the API.

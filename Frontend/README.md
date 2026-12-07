@@ -8,7 +8,7 @@ Frontend/gift-tracker-app/src/
 ├── styles.css            ← the design system: brand colours, fonts, .os-btn / .os-field / .os-occ / .os-badge
 ├── index.html            ← loads the fonts (Outfit, Inter) and the icon font
 └── app/
-    ├── model/            ← one TypeScript interface per table (Profile, Occasion, OccasionInvite, Gift, Connection, GiftGroup)
+    ├── model/            ← one TypeScript interface per table (Profile, Connection, Occasion, OccasionInvite, Gift, GiftGroup, GroupMember)
     │                       + small shared functions, e.g. canSee() and isPast() in occasion.ts
     ├── services/         ← one service per table (+ AuthService) – they call the API with HttpClient
     ├── login/            ← page: log in                         (/login – the first page)
@@ -50,7 +50,7 @@ Frontend/gift-tracker-app/src/
 
 | Requirement | Where |
 |---|---|
-| At least 4 components | login, signup, terms, home, occasion-list, occasion-detail, occasion-form, gift-form, profile, friends, occasion-card, avatar, confirm-dialog |
+| At least 4 components | 14: the root `App` + 10 pages (login, signup, terms, home, occasion-list, occasion-detail, occasion-form, gift-form, profile, friends) + 3 reusable child components (occasion-card, avatar, confirm-dialog) |
 | Services that call the API | `services/` – `OccasionService`, `GiftService`, `ProfileService`, `ConnectionService`, `GiftGroupService`, `InviteService`, `AuthService` |
 | Form with two-way binding | `signup`, `gift-form`, `occasion-form`, `friends` (add a friend) and `login`: every field uses `[(ngModel)]` |
 | Basic validation | gift name `required`, price `min="0"`, status `required` from the list, split at least 2 people; occasion person, name and date required, type from the list; email/password on login; a valid email to add a friend; on sign-up: name, email, birthday (not in the future), password (at least 8) and repeat password (must match – cross-field), and the terms box must be ticked. Errors show under the field after you touch it, and Save is disabled while the form is invalid |
@@ -81,7 +81,7 @@ Frontend/gift-tracker-app/src/
   before saving changes to an existing gift or occasion. Data goes in with `@Input`; the answer comes back
   with `@Output` events, `(confirmed)` and `(cancelled)` – the child → parent half of `@Input`.
 - **Splitting a gift with friends**: tick "Split the price with others", then tick the friends (at least
-  one). Only your accepted friends are offered, never the person the gift is for. Saving stores the gift,
+  one). Only your accepted friends who are invited to the occasion are offered, never the person the gift is for. Saving stores the gift,
   then replaces its `gift_group`: the old group is deleted (its members go with it) and a new one is created
   with the buyer as owner and the friends as viewers. `splitCount` = friends + you. Your share is
   price ÷ people, calculated in `model/gift.ts` and never stored.

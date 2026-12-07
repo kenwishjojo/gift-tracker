@@ -7,7 +7,7 @@
          | date is an Angular pipe: it formats the "2026-12-03" text from the API as a date. -->
     <span>{{ occasion.name }}, {{ occasion.eventDate | date: 'd MMM y' }} {{ timeText() }}</span>
 
-    <!-- Only the logged-in user's share (the total for all gifts was taken away), and only when they pay something -->
+    <!-- Only the logged-in user's share (not the total for all gifts), and only when they pay something -->
     @if (myShare() > 0) {
       <span class="os-meta">Your share {{ myShare() | number: '1.0-2' }} kr.</span>
     }

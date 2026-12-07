@@ -32,15 +32,6 @@ export function shareOf(gift: Gift): number | null {
   return gift.price / gift.splitCount;
 }
 
-// The total price of a list of gifts (gifts without a price count as 0)
-export function totalPrice(gifts: Gift[]): number {
-  let total = 0;
-  for (const gift of gifts) {
-    total += gift.price ?? 0; // ?? uses 0 when the price is null
-  }
-  return total;
-}
-
 // What one person pays in total: their share of every gift they buy, plus every gift a friend
 // splits with them (splitGiftIds – see giftIdsSplitBy in gift-group.ts)
 export function totalShareFor(gifts: Gift[], profileId: number, splitGiftIds: number[] = []): number {

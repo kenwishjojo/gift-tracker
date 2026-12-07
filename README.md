@@ -11,7 +11,7 @@ Student group project for the CBS course *Designing and Developing Digital Busin
 |---|---|---|---|
 | `Database/` | Script that creates the 7 tables with test data | PostgreSQL / pgAdmin 4 | ✅ Done |
 | `Backend/` | The REST API and the code that talks to the database | C# / ASP.NET Core Web API, Npgsql | ✅ CRUD for all 7 tables + login |
-| `Frontend/` | The web app | Angular 21, Angular Material | ✅ First version done |
+| `Frontend/` | The web app | Angular 21, Angular Material | ✅ Done |
 | `docs/` | ER diagram (`er-design-with-invites.png`, 7 tables) and brand book (`GiftTracker-brandbog.pdf`) | | |
 
 The frontend calls the API, and only the API talks to the database.
@@ -29,10 +29,12 @@ The frontend calls the API, and only the API talks to the database.
 - **Split a gift with friends**: tick the friends who share the price (only friends invited to the
   occasion). The app shows **your share** on the gift form, the occasion page and the occasion cards.
 - **Home feed**: "Gifts you're splitting" – every gift you split for an upcoming occasion, whether you
-  buy it or a friend ticked you, with the occasion, who else is in, the total and your share.
+  buy it or a friend ticked you, with the occasion, who else is in and your share.
 - **Warning box** before every delete and before saving changes to an existing gift or occasion.
 - **Profile page**: a person's details and the occasions for them that you're invited to. On your own
   profile: the terms and conditions, and **delete my account** (the warning box lists what goes with it).
+  Friends who split upcoming gifts with you then pay a correct, larger share; past gifts keep the share
+  people actually paid.
 - **Friends**: send a friend request by email, accept or decline requests you get, cancel ones you
   sent, and remove friends.
 - Design from our brand book: colours, fonts (Outfit, Inter) and components.
@@ -66,9 +68,8 @@ creator's friends, and past occasions (and their gifts) can't be changed.
 1. In pgAdmin 4, create a database, e.g. `app-gifttrackerdb` (use template0 if you get a locale error).
 2. Open the Query Tool **on that database**, open `Database/GiftTrackerDb.sql` and press F5.
 
-Running the script again deletes and recreates all tables with the test data. **Re-run it after
-pulling** if the script has changed (e.g. the `occasion_invite` table and the new `occasion.recipientname`
-column for invites and sign-up).
+Running the script again deletes and recreates all tables with the test data. The script also turns on
+the `pgcrypto` extension, which hashes the passwords.
 
 ### Backend
 1. Put your pgAdmin password and database name in `Backend/GiftTracker.API/appsettings.Local.json`
